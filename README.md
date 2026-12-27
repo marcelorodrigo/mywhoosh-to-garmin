@@ -87,6 +87,14 @@ The application follows these steps:
 | `GARMIN_PASSWORD` | Yes | Your Garmin Connect password | - |
 | `LOG_LEVEL` | No | Logging level (DEBUG, INFO, WARNING, ERROR) | INFO |
 
+To generate a stable `MYWHOOSH_DEVICE_ID`, run once and paste the result into `.env`:
+
+```bash
+python -c "import uuid; print(uuid.uuid4())"
+```
+
+(`uuidgen` also works on macOS/Linux, but the Python command works anywhere Python does, including slim Docker images.)
+
 ### Device Settings
 
 By default, the FIT file is modified to appear as:
@@ -125,7 +133,7 @@ Example log output:
 - ✓ Check your email and password in `.env`
 - ✓ Verify your MyWhoosh account is active
 - ✓ Check internet connection
-- ✓ If you see `Device trust verification required`, set `MYWHOOSH_DEVICE_ID` in `.env` to a stable UUID (e.g. from `uuidgen`)
+- ✓ If you see `Device trust verification required`, set `MYWHOOSH_DEVICE_ID` in `.env` to a stable UUID (generate one with `python -c "import uuid; print(uuid.uuid4())"`)
 - ✓ If you see `LoginType 4` (already logged in from another device), log out of MyWhoosh on all devices or wait for the session to expire
 
 **Garmin authentication failed:**
