@@ -82,6 +82,7 @@ The application follows these steps:
 |----------|----------|-------------|---------|
 | `MYWHOOSH_EMAIL` | Yes | Your MyWhoosh account email | - |
 | `MYWHOOSH_PASSWORD` | Yes | Your MyWhoosh account password | - |
+| `MYWHOOSH_DEVICE_ID` | No | Stable UUID so MyWhoosh sees the same device across runs | random per run |
 | `GARMIN_USERNAME` | Yes | Your Garmin Connect username | - |
 | `GARMIN_PASSWORD` | Yes | Your Garmin Connect password | - |
 | `LOG_LEVEL` | No | Logging level (DEBUG, INFO, WARNING, ERROR) | INFO |
@@ -124,6 +125,8 @@ Example log output:
 - ✓ Check your email and password in `.env`
 - ✓ Verify your MyWhoosh account is active
 - ✓ Check internet connection
+- ✓ If you see `Device trust verification required`, set `MYWHOOSH_DEVICE_ID` in `.env` to a stable UUID (e.g. from `uuidgen`)
+- ✓ If you see `LoginType 4` (already logged in from another device), log out of MyWhoosh on all devices or wait for the session to expire
 
 **Garmin authentication failed:**
 - ✓ Check your username and password in `.env`

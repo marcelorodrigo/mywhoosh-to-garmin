@@ -13,20 +13,27 @@ from datetime import datetime
 class MyWhooshService:
     """Service for interacting with MyWhoosh API."""
 
-    def __init__(self, email: str, password: str):
+    def __init__(self, email: str, password: str, device_id: Optional[str] = None):
         """Initialize MyWhooshService with credentials.
 
         Args:
             email: MyWhoosh account email
             password: MyWhoosh account password
+            device_id: Stable device ID sent to MyWhoosh (generated if omitted)
         """
         self.email = email
         self.password = password
         self.access_token: Optional[str] = None
         self.refresh_token: Optional[str] = None
         self.whoosh_id: Optional[str] = None
-        self.device_id: str = str(uuid.uuid4())
         self.logger = logging.getLogger(__name__)
+        self.device_id = (device_id or "").strip()
+        if not self.device_id:
+            self.device_id = str(uuid.uuid4())
+            self.logger.warning(
+                "No MYWHOOSH_DEVICE_ID configured; using a random device ID. "
+                "Set MYWHOOSH_DEVICE_ID in .env to avoid device trust verification."
+            )
 
     def authenticate(self) -> None:
         """Authenticate with MyWhoosh.
@@ -68,9 +75,22 @@ class MyWhooshService:
 
             else:
                 message = data.get("Message", "Unknown error")
-                self.logger.error(f"Authentication failed: {message}")
+                login_type = data.get("LoginType")
+                self.logger.error(f"Authentication failed (LoginType {login_type}): {message}")
+                if login_type == 4:
+                    raise RuntimeError(
+                        f"Authentication failed (LoginType 4): {message} "
+                        "Log out of all MyWhoosh devices or wait for the session to expire, then retry."
+                    )
+                if "device trust" in message.lower():
+                    raise RuntimeError(
+                        f"Authentication failed: {message} "
+                        "Verify MYWHOOSH_DEVICE_ID is set to a stable UUID and retry."
+                    )
                 raise RuntimeError(f"Authentication failed: {message}")
 
+        except RuntimeError:
+            raise
         except requests.RequestException as e:
             self.logger.exception(f"Network error during authentication: {e}")
             raise RuntimeError(f"Network error during authentication: {e}") from e
