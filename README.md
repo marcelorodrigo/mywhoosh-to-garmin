@@ -5,6 +5,7 @@ Automatically sync your latest activity from MyWhoosh to Garmin Connect with pro
 ## Features
 
 ✅ **Automatic Authentication** - No captcha! Uses official MyWhoosh API  
+✅ **MFA Support** - Prompts for your Garmin verification code when MFA is enabled  
 ✅ **Latest Activity Sync** - Fetches and uploads your most recent ride  
 ✅ **Device Modification** - Changes FIT file to show as Garmin Edge 840  
 ✅ **Duplicate Detection** - Automatically skips activities already on Garmin Connect  
@@ -126,6 +127,7 @@ Example log output:
 
 **Garmin authentication failed:**
 - ✓ Check your username and password in `.env`
+- ✓ If MFA is enabled, enter the verification code from Garmin when prompted in the terminal
 - ✓ Try logging into Garmin Connect website manually
 - ✓ Check if Garmin Connect is experiencing issues
 
