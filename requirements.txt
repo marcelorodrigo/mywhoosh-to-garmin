@@ -1,6 +1,6 @@
 requests==2.34.2
 garminconnect==0.3.11
-fit-tool==0.9.15
+fit-tool==0.10.0
 python-dotenv==1.2.4
 
 # Testing dependencies
