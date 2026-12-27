@@ -23,9 +23,15 @@ class GarminService:
         """
         self.username = username
         self.password = password
-        self.client: Garmin = Garmin(username, password)
+        self.client: Garmin = Garmin(
+            username, password, prompt_mfa=self._prompt_mfa
+        )
         self.logger = logging.getLogger(__name__)
         self._authenticated = False
+
+    def _prompt_mfa(self) -> str:
+        """Prompt for the Garmin MFA code when required."""
+        return input("Enter Garmin MFA code: ")
 
     def authenticate(self) -> None:
         """Authenticate with Garmin Connect.
