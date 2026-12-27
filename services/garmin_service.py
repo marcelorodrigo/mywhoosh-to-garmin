@@ -9,7 +9,6 @@ from garminconnect import (
     GarminConnectTooManyRequestsError,
     GarminConnectConnectionError
 )
-from garth.exc import GarthHTTPError
 
 
 class GarminService:
