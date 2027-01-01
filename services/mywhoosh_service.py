@@ -13,13 +13,21 @@ from datetime import datetime
 class MyWhooshService:
     """Service for interacting with MyWhoosh API."""
 
-    def __init__(self, email: str, password: str, device_id: Optional[str] = None):
+    def __init__(
+        self,
+        email: str,
+        password: str,
+        device_id: Optional[str] = None,
+        force_login: bool = False,
+    ):
         """Initialize MyWhooshService with credentials.
 
         Args:
             email: MyWhoosh account email
             password: MyWhoosh account password
             device_id: Stable device ID sent to MyWhoosh (generated if omitted)
+            force_login: If True, retry with Action 7001 on LoginType 4, which
+                signs out other active MyWhoosh sessions
         """
         self.email = email
         self.password = password
@@ -27,6 +35,7 @@ class MyWhooshService:
         self.refresh_token: Optional[str] = None
         self.whoosh_id: Optional[str] = None
         self.logger = logging.getLogger(__name__)
+        self.force_login = force_login
         self.device_id = (device_id or "").strip()
         if not self.device_id:
             self.device_id = str(uuid.uuid4())
@@ -34,6 +43,31 @@ class MyWhooshService:
                 "No MYWHOOSH_DEVICE_ID configured; using a random device ID. "
                 "Set MYWHOOSH_DEVICE_ID in .env to avoid device trust verification."
             )
+
+    def _login(self, action: int) -> Dict[str, Any]:
+        """Send a login request with the given MyWhoosh Action code.
+
+        Action 1001 is the normal login. Action 7001 forces login and signs out
+        other active sessions (used by the official client after the user
+        confirms "end other sessions").
+        """
+        payload = {
+            "Username": self.email,
+            "Password": self.password,
+            "Platform": "Android",
+            "Action": action,
+            "CorrelationId": str(uuid.uuid4()),
+            "DeviceId": self.device_id,
+            "Authorization": ""
+        }
+
+        response = requests.post(
+            "https://services.mywhoosh.com/http-service/api/login",
+            json=payload,
+            timeout=30
+        )
+        response.raise_for_status()
+        return response.json()
 
     def authenticate(self) -> None:
         """Authenticate with MyWhoosh.
@@ -43,25 +77,19 @@ class MyWhooshService:
         """
         self.logger.info(f"Authenticating with MyWhoosh as {self.email}...")
 
-        payload = {
-            "Username": self.email,
-            "Password": self.password,
-            "Platform": "Android",
-            "Action": 1001,
-            "CorrelationId": str(uuid.uuid4()),
-            "DeviceId": self.device_id,
-            "Authorization": ""
-        }
-
         try:
-            response = requests.post(
-                "https://services.mywhoosh.com/http-service/api/login",
-                json=payload,
-                timeout=30
-            )
-            response.raise_for_status()
+            data = self._login(1001)
 
-            data = response.json()
+            if (
+                not data.get("Success")
+                and data.get("LoginType") == 4
+                and self.force_login
+            ):
+                self.logger.warning(
+                    "LoginType 4 detected; retrying with force login (Action 7001). "
+                    "This signs out other active MyWhoosh sessions."
+                )
+                data = self._login(7001)
 
             if data.get("Success"):
                 self.access_token = data.get("AccessToken")
@@ -80,7 +108,8 @@ class MyWhooshService:
                 if login_type == 4:
                     raise RuntimeError(
                         f"Authentication failed (LoginType 4): {message} "
-                        "Log out of all MyWhoosh devices or wait for the session to expire, then retry."
+                        "Log out of all MyWhoosh devices or wait for the session to expire, then retry. "
+                        "Alternatively, set MYWHOOSH_FORCE_LOGIN=true to force login and end other sessions."
                     )
                 if "device trust" in message.lower():
                     raise RuntimeError(

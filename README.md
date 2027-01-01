@@ -83,6 +83,7 @@ The application follows these steps:
 | `MYWHOOSH_EMAIL` | Yes | Your MyWhoosh account email | - |
 | `MYWHOOSH_PASSWORD` | Yes | Your MyWhoosh account password | - |
 | `MYWHOOSH_DEVICE_ID` | No | Stable UUID so MyWhoosh sees the same device across runs | random per run |
+| `MYWHOOSH_FORCE_LOGIN` | No | On `LoginType 4`, retry login with `Action 7001` to force login and end other sessions | `false` |
 | `GARMIN_USERNAME` | Yes | Your Garmin Connect username | - |
 | `GARMIN_PASSWORD` | Yes | Your Garmin Connect password | - |
 | `LOG_LEVEL` | No | Logging level (DEBUG, INFO, WARNING, ERROR) | INFO |
@@ -135,6 +136,7 @@ Example log output:
 - ✓ Check internet connection
 - ✓ If you see `Device trust verification required`, set `MYWHOOSH_DEVICE_ID` in `.env` to a stable UUID (generate one with `python -c "import uuid; print(uuid.uuid4())"`)
 - ✓ If you see `LoginType 4` (already logged in from another device), log out of MyWhoosh on all devices or wait for the session to expire
+- ✓ Alternatively, set `MYWHOOSH_FORCE_LOGIN=true` in `.env` to force login (uses `Action 7001`, the same switch the official client uses). **Warning:** this signs out any other active MyWhoosh session, including a game or ride in progress
 
 **Garmin authentication failed:**
 - ✓ Check your username and password in `.env`

@@ -76,6 +76,8 @@ def load_config() -> dict:
         'garmin_username': os.getenv('GARMIN_USERNAME'),
         'garmin_password': os.getenv('GARMIN_PASSWORD'),
         'mywhoosh_device_id': os.getenv('MYWHOOSH_DEVICE_ID'),
+        'mywhoosh_force_login': os.getenv('MYWHOOSH_FORCE_LOGIN', '').strip().lower()
+        in ('1', 'true', 'yes', 'on'),
         'log_level': os.getenv('LOG_LEVEL', 'INFO'),
     }
     
@@ -143,7 +145,8 @@ def main() -> int:
         mywhoosh_service = MyWhooshService(
             config['mywhoosh_email'],
             config['mywhoosh_password'],
-            config['mywhoosh_device_id']
+            config['mywhoosh_device_id'],
+            config['mywhoosh_force_login']
         )
         
         fit_file_service = FitFileService()
