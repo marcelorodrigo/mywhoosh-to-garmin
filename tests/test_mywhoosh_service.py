@@ -122,6 +122,30 @@ def test_authenticate_allow_force_false_skips_7001_despite_force_login():
     assert _sent_json(post)['Action'] == 1001
 
 
+def test_get_activities_reauth_on_401_never_forces_login():
+    svc = MyWhooshService(email='test@example.com', password='secret', force_login=True)
+    svc.access_token = 'expired-token'
+    unauthorized = MagicMock()
+    unauthorized.status_code = 401
+    with patch(
+        'services.mywhoosh_service.requests.post',
+        side_effect=[
+            unauthorized, _session_busy_response(),
+            unauthorized, _session_busy_response(),
+        ],
+    ) as post:
+        with pytest.raises(RuntimeError):
+            svc.get_activities()
+
+    login_payloads = [
+        call.kwargs['json'] for call in post.call_args_list
+        if 'Action' in call.kwargs['json']
+    ]
+    assert login_payloads
+    assert all(p['Action'] == 1001 for p in login_payloads)
+    assert all(p['Action'] != 7001 for p in login_payloads)
+
+
 def test_authenticate_force_login_failure_raises_with_details():
     svc = MyWhooshService(email='test@example.com', password='secret', force_login=True)
     with patch('services.mywhoosh_service.requests.post', return_value=_session_busy_response()) as post:
