@@ -70,13 +70,19 @@ class MyWhooshService:
         response.raise_for_status()
         return response.json()
 
-    def authenticate(self) -> None:
+    def authenticate(self, allow_force: Optional[bool] = None) -> None:
         """Authenticate with MyWhoosh.
+
+        Args:
+            allow_force: Whether LoginType 4 may retry with Action 7001.
+                Defaults to self.force_login. Pass False for re-auth after a
+                token expiry so a live session is not signed out mid-run.
 
         Raises:
             RuntimeError: If authentication fails
         """
         self.logger.info(f"Authenticating with MyWhoosh as {self.email}...")
+        use_force = self.force_login if allow_force is None else allow_force
 
         try:
             payload = self._build_login_payload()
@@ -85,7 +91,7 @@ class MyWhooshService:
             if (
                 not data.get("Success")
                 and data.get("LoginType") == LOGIN_TYPE_SESSION_BUSY
-                and self.force_login
+                and use_force
             ):
                 self.logger.warning(
                     "LoginType 4 detected; retrying with force login (Action 7001). "
@@ -112,7 +118,7 @@ class MyWhooshService:
                 if login_type == LOGIN_TYPE_SESSION_BUSY:
                     hint = (
                         "Alternatively, set MYWHOOSH_FORCE_LOGIN=true to force login and end other sessions."
-                        if not self.force_login
+                        if not use_force
                         else "Force login (Action 7001) did not clear the other session."
                     )
                     raise RuntimeError(
@@ -207,7 +213,8 @@ class MyWhooshService:
 
                 elif response.status_code == 401:
                     self.logger.warning("Token expired, re-authenticating...")
-                    self.authenticate()
+                    # Never force login on re-auth: it would sign out a live session
+                    self.authenticate(allow_force=False)
                     # Retry with new token
                     headers["Authorization"] = f"Bearer {self.access_token}"
                     continue

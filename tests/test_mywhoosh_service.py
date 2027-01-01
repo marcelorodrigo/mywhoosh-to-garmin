@@ -113,6 +113,15 @@ def test_authenticate_force_login_success_on_first_try_skips_7001():
     assert _sent_json(post)['Action'] == 1001
 
 
+def test_authenticate_allow_force_false_skips_7001_despite_force_login():
+    svc = MyWhooshService(email='test@example.com', password='secret', force_login=True)
+    with patch('services.mywhoosh_service.requests.post', return_value=_session_busy_response()) as post:
+        with pytest.raises(RuntimeError):
+            svc.authenticate(allow_force=False)
+    assert post.call_count == 1
+    assert _sent_json(post)['Action'] == 1001
+
+
 def test_authenticate_force_login_failure_raises_with_details():
     svc = MyWhooshService(email='test@example.com', password='secret', force_login=True)
     with patch('services.mywhoosh_service.requests.post', return_value=_session_busy_response()) as post:
